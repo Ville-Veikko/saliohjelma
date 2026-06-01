@@ -98,24 +98,35 @@ export default function SetRow({
           )}
         </button>
 
-        <Stepper
-          initValue={done && savedReps != null ? savedReps : target}
-          rMin={target}
-          rMax={target}
-          locked={done || skipped}
-          onChange={handleStepperChange}
-        />
+        {skipped ? (
+          <span className="set-skipped-label">Ohitettu</span>
+        ) : (
+          <Stepper
+            initValue={done && savedReps != null ? savedReps : target}
+            rMin={target}
+            rMax={target}
+            locked={done}
+            onChange={handleStepperChange}
+          />
+        )}
 
-        <button className={circleClass} onClick={handleCircle} type="button">
+        {/* Ohita (vain kun pending) — kompakti pilleri laatikon sisällä */}
+        {!done && !skipped && (
+          <button className="skip-pill" onClick={onSkip} type="button" aria-label="Ohita setti">
+            ohita
+          </button>
+        )}
+        {/* Kumoa ohitus */}
+        {skipped && (
+          <button className="skip-pill undo" onClick={onUndo} type="button" aria-label="Kumoa ohitus">
+            kumoa
+          </button>
+        )}
+
+        <button className={circleClass} onClick={handleCircle} type="button" aria-label={done ? 'Kumoa' : skipped ? 'Kumoa ohitus' : 'Kirjaa setti'}>
           {done && '✓'}
           {skipped && '−'}
         </button>
-
-        {!done && !skipped && (
-          <button className="skip-btn" onClick={onSkip} type="button" aria-label="Ohita setti">
-            Ohita
-          </button>
-        )}
       </div>
 
       {kgEditOpen && (

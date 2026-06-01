@@ -62,7 +62,28 @@
       "Bash(curl -s \"http://localhost:5173/src/main.tsx\")",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" \"http://localhost:5173/src/main.tsx\")",
       "Bash(curl -s \"http://localhost:5173/saliohjelma/src/main.tsx\")",
-      "Bash(curl -s \"http://localhost:5173/saliohjelma/\")"
+      "Bash(curl -s \"http://localhost:5173/saliohjelma/\")",
+      "Bash(grep -c '\"node_modules/__TRACKED_VAR__\"' package-lock.json)",
+      "Bash(npm ci *)",
+      "Bash(git merge *)",
+      "Bash(git stash *)",
+      "Bash(git rm *)",
+      "Bash(curl -s \"https://api.github.com/repos/Ville-Veikko/saliohjelma/actions/runs?branch=main&per_page=1\")",
+      "Bash(curl -s https://api.github.com/repos/Ville-Veikko/saliohjelma/actions/runs/26778443190/jobs)",
+      "Bash(node -e 'try{console.log\\(require\\('\\\\''__TRACKED_VAR__/package.json'\\\\''\\).engines?.node||'\\\\''\\(ei\\)'\\\\''\\)}catch\\(e\\){console.log\\('\\\\''?'\\\\''\\)}')",
+      "Bash(node -e \"const p=require\\('vite-plugin-pwa/package.json'\\); console.log\\('vite-plugin-pwa', p.version\\); console.log\\('peerDeps:', JSON.stringify\\(p.peerDependencies\\)\\); console.log\\('engines:', JSON.stringify\\(p.engines\\)\\)\")",
+      "Bash(node -e \"console.log\\(require\\('vite/package.json'\\).version\\)\")",
+      "Bash(curl -s \"https://ville-veikko.github.io/saliohjelma/\")",
+      "Bash(curl -s -o /dev/null -w \"index js: %{http_code}\\\\n\" \"https://ville-veikko.github.io/saliohjelma/assets/index-7-1tlPe0.js\")",
+      "Bash(curl -s -o /dev/null -w \"ProgressScreen js: %{http_code}\\\\n\" \"https://ville-veikko.github.io/saliohjelma/assets/ProgressScreen-D0COKTdv.js\")",
+      "Bash(curl -s -o /dev/null -w \"sw.js: %{http_code}\\\\n\" \"https://ville-veikko.github.io/saliohjelma/sw.js\")",
+      "Bash(curl -sL https://script.google.com/macros/s/AKfycbxZG_4VmrwoJkSc4L3zk-rgF5oBlEG_5FSoWGw0BOgUF5oPg9E0FabysRprXovcFeA/exec?meso=Meso%204%2F26)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); h=d.get\\('historia',{}\\); print\\('avaimet:', list\\(h.keys\\(\\)\\)[:8]\\); k=list\\(h.keys\\(\\)\\)[0] if h else None; print\\('eka avain', k\\); print\\(json.dumps\\(h[k]['tulokset'][0], ensure_ascii=False\\) if k else 'tyhjä'\\)\")",
+      "Bash(curl -sL https://script.google.com/macros/s/AKfycbxZG_4VmrwoJkSc4L3zk-rgF5oBlEG_5FSoWGw0BOgUF5oPg9E0FabysRprXovcFeA/exec?action=epley)",
+      "Bash(python3 -c ' *)",
+      "Bash(npm run *)",
+      "Bash(curl -sL https://script.google.com/macros/s/AKfycbxZG_4VmrwoJkSc4L3zk-rgF5oBlEG_5FSoWGw0BOgUF5oPg9E0FabysRprXovcFeA/exec?meso=Meso%203%2F26)",
+      "Bash(python3 -c 'import sys,json; d=json.load\\(sys.stdin\\); h=d.get\\('\\\\''historia'\\\\'',{}\\); print\\('\\\\''ok:'\\\\'',d.get\\('\\\\''ok'\\\\''\\),'\\\\''avaimia:'\\\\'',len\\(h\\)\\); print\\('\\\\''avaimet:'\\\\'', list\\(h.keys\\(\\)\\)[:6]\\); *)"
     ]
   }
 }

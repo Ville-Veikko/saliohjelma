@@ -18,10 +18,28 @@ export interface LiftPoint {
   weekLabel: string
   epley1rm: number
   detail: string
+  sortKey: number
 }
 export interface LiftSeries {
   name: string // display-nimi
   points: LiftPoint[]
+}
+
+/** "Meso 4/26" | " Meso 3 / 25" | "Meso 5 / 2024" → yhtenäinen "M4/26". */
+export function normalizeMesoLabel(raw: string): string {
+  const m = raw.match(/(\d+)\s*\/\s*(\d+)/)
+  if (!m) return raw.trim()
+  const num = m[1]!
+  let yr = m[2]!
+  if (yr.length === 4) yr = yr.slice(2)
+  return `M${num}/${yr}`
+}
+
+/** Kronologinen sort-avain: vuosi*100 + meson numero. */
+function mesoSortKey(label: string): number {
+  const m = label.match(/M(\d+)\/(\d+)/)
+  if (!m) return 0
+  return Number(m[2]) * 100 + Number(m[1])
 }
 
 // ── Lähteiden raakatyypit (public/-tiedostot) ─────────────────────────────
@@ -82,15 +100,19 @@ export function buildLiftHistory(
     }
     return s
   }
-  const put = (lower: string, display: string, meso: string, week: string, e: number, detail: string) => {
+  const put = (lower: string, display: string, mesoRaw: string, week: string, e: number, detail: string) => {
+    const meso = normalizeMesoLabel(mesoRaw)
     const s = ensure(lower, display)
     let wk = s.mesos.get(meso)
     if (!wk) {
       wk = new Map()
       s.mesos.set(meso, wk)
     }
+    const weekNum = Number(week.match(/\d+/)?.[0] ?? 0)
     const prev = wk.get(week)
-    if (!prev || e > prev.epley1rm) wk.set(week, { meso, weekLabel: week, epley1rm: e, detail })
+    if (!prev || e > prev.epley1rm) {
+      wk.set(week, { meso, weekLabel: week, epley1rm: e, detail, sortKey: mesoSortKey(meso) * 100 + weekNum })
+    }
   }
 
   // 1. workout-history.json
@@ -145,11 +167,12 @@ export function buildLiftHistory(
     }
   }
 
-  // Litistä järjestyksessä
+  // Litistä + järjestä kronologisesti (vuosi → meso → viikko)
   const out = new Map<string, LiftSeries>()
   for (const [lower, s] of series) {
     const points: LiftPoint[] = []
     for (const wk of s.mesos.values()) for (const pt of wk.values()) points.push(pt)
+    points.sort((a, b) => a.sortKey - b.sortKey)
     out.set(lower, { name: s.name, points })
   }
   return out

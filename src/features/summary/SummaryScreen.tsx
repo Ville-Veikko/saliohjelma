@@ -153,40 +153,22 @@ export default function SummaryScreen({ program, session, bodyweight, history, i
             </div>
           </div>
 
-          {mainNames.map(name => {
+          {[...mainNames, ...auxNames].map(name => {
             const info = index.get(name)!
             const best = bestForWeek(name, info.load, info.days)
             return (
               <div key={name} className="hist-card">
                 <div className="hist-card-title">
                   {name}
-                  {best && <span className="hist-best1rm">{best} kg</span>}
+                  {best != null && <span className="hist-best1rm">{best} kg</span>}
                 </div>
                 {info.days.map(d => {
                   const t = hist?.getTulos(histWeek, d, name) ?? null
                   return (
-                    <div key={d} className="hist-aux-row">
-                      <span className="hist-aux-label">P{d + 1}</span>
-                      <span className="hist-aux-name">{loadLabel(info.load)}</span>
-                      <span className="hist-aux-detail">{fmtSets(t, numSets)}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            )
-          })}
-
-          {auxNames.map(name => {
-            const info = index.get(name)!
-            return (
-              <div key={name} className="hist-card">
-                <div className="hist-card-title">{name}</div>
-                {info.days.map(d => {
-                  const t = hist?.getTulos(histWeek, d, name) ?? null
-                  return (
-                    <div key={d} className="hist-aux-row">
-                      <span className="hist-aux-label">P{d + 1}</span>
-                      <span className="hist-aux-detail">{fmtSets(t, numSets)}</span>
+                    <div key={d} className="hist-row">
+                      <span className="hist-row-day">P{d + 1}</span>
+                      <span className="hist-row-kg">{loadLabel(info.load)}</span>
+                      <span className="hist-row-sets">{fmtSets(t, numSets)}</span>
                     </div>
                   )
                 })}

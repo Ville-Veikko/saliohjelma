@@ -6,7 +6,7 @@ import { doneEntry, PENDING, SKIPPED } from '../domain/results'
 import type { Program, WorkoutSession } from '../domain/types'
 import { normalizeHistory, parseHistoryKey } from './normalizeHistory'
 import { buildSavePayload } from './buildSavePayload'
-import { buildLiftHistory } from './liftHistory'
+import { buildLiftHistory, normalizeMesoLabel } from './liftHistory'
 import { HistoryResponse, EpleyResponse } from './sheetsContract'
 
 function loadJson(rel: string) {
@@ -117,6 +117,24 @@ describe('buildLiftHistory — Epley-bugin korjaus (liikkeet[] → sarja)', () =
     expect(penkki).toBeDefined()
     expect(penkki!.points.length).toBe(2)
     expect(Math.max(...penkki!.points.map(p => p.epley1rm))).toBe(111)
+  })
+
+  it('normalizeMesoLabel yhtenäistää muodot', () => {
+    expect(normalizeMesoLabel('Meso 4/26')).toBe('M4/26')
+    expect(normalizeMesoLabel(' Meso 3 / 25')).toBe('M3/25')
+    expect(normalizeMesoLabel('Meso 5 / 2024')).toBe('M5/24')
+    expect(normalizeMesoLabel('M3/24')).toBe('M3/24')
+  })
+
+  it('pisteet tulevat kronologisessa järjestyksessä', () => {
+    const map = buildLiftHistory(program, 84, {
+      workoutHistory: {
+        'Meso 4/26': { viikot: 1, penkki: { V1: { raskas_kg: 80, paivat: { D1: { raskas: [6] } } } } },
+        'M3/24': { viikot: 1, penkki: { V1: { raskas_kg: 70, paivat: { D1: { raskas: [8] } } } } },
+      } as any,
+    })
+    const mesos = map.get('penkki')!.points.map(p => p.meso)
+    expect(mesos).toEqual(['M3/24', 'M4/26']) // 24 ennen 26 vaikka lisäysjärjestys päinvastainen
   })
 
   it('workout-history.json: laskee parhaan epleyn per viikko (bw lisää kehonpainon)', () => {

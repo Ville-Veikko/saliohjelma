@@ -78,6 +78,23 @@ export default function WorkoutScreen({ program, session, history, timer, onBack
     setActiveExercise(groups[currentGroupIdx - 1]!.exerciseIds[0]!)
   }
 
+  // ── Swipe liikkeiden välillä (tiukka vaakatunnistus, ei häiritse nappeja) ──
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  function onPointerDown(e: React.PointerEvent) {
+    swipeStart.current = { x: e.clientX, y: e.clientY }
+  }
+  function onPointerUp(e: React.PointerEvent) {
+    const s = swipeStart.current
+    swipeStart.current = null
+    if (!s) return
+    const dx = e.clientX - s.x
+    const dy = e.clientY - s.y
+    if (Math.abs(dx) < 70) return // liian lyhyt
+    if (Math.abs(dx) < Math.abs(dy) * 2.5) return // ei selvästi vaakasuora
+    if (dx < 0) goNext()
+    else goPrev()
+  }
+
   const { total, done } = setProgress(program, session)
   const pct = total > 0 ? Math.round((done / total) * 100) : 0
 
@@ -106,7 +123,11 @@ export default function WorkoutScreen({ program, session, history, timer, onBack
         ))}
       </div>
 
-      <div className={`swipe-area${cardClass ? ` ${cardClass}` : ''}`}>
+      <div
+        className={`swipe-area${cardClass ? ` ${cardClass}` : ''}`}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+      >
         {isSuperset && (
           <div className="superset-banner">
             ⚡ SUPERSET — {currentGroup.exerciseIds.map(id => exById(id).name).join(' / ')}
