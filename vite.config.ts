@@ -27,8 +27,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App-shell precache (JS/CSS/HTML/ikonit)
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // App-shell precache (JS/CSS/HTML + pienet ikonit)
+        globPatterns: ['**/*.{js,css,html,woff2}', 'favicon.png', 'icon-192-v2.png'],
+        // Isot ikonit (512, apple-touch) haetaan asennettaessa — ei precacheen (iOS-budjetti)
+        globIgnores: ['**/icon-512-v2.png', '**/apple-touch-icon.png'],
         navigateFallback: `${BASE}index.html`,
         runtimeCaching: [
           {
