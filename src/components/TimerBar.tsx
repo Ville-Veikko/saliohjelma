@@ -1,6 +1,6 @@
-import React from 'react'
+import type { TimerApi } from '../hooks/useTimer'
 
-export default function TimerBar({ timer }) {
+export default function TimerBar({ timer }: { timer: TimerApi }) {
   const { remaining, total, running, done, visible, skip, dismiss } = timer
   if (!visible) return null
 
@@ -10,20 +10,12 @@ export default function TimerBar({ timer }) {
   const timeStr = done ? 'Lepo ohi!' : `${m}:${String(s).padStart(2, '0')}`
 
   return (
-    <div
-      className={`timer-bar${done ? ' done' : ''}`}
-      onClick={done ? dismiss : undefined}
-    >
+    <div className={`timer-bar${done ? ' done' : ''}`} onClick={done ? dismiss : undefined}>
       {!done && <div className="timer-fill" style={{ width: `${pct}%` }} />}
-
       <div className="timer-content">
-        {/* Numero on ainoa flex-child → pysyy täsmälleen keskellä */}
         <div className="timer-time">{timeStr}</div>
-
-        {/* Label ja hint absoluuttisesti numeron alapuolella */}
         {!done && <div className="timer-label">LEPO</div>}
         {done && <div className="timer-done-hint">Napauta sulkeaksesi</div>}
-
         {running && (
           <button className="timer-skip" onClick={e => { e.stopPropagation(); skip() }}>
             Ohita
