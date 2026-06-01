@@ -30,6 +30,24 @@ interface SessionState {
   findResumable: (program: Program) => { weekIndex: number; dayIndex: number } | null
 }
 
+/**
+ * Puhdas haku — EI saa kutsua Zustand-selektorin sisällä (palauttaa uuden
+ * objektin → ääretön render-silmukka). Käytä komponentissa useMemolla.
+ */
+export function findResumableSession(
+  sessions: Record<string, WorkoutSession>,
+  program: Program,
+): { weekIndex: number; dayIndex: number } | null {
+  for (const session of Object.values(sessions)) {
+    if (session.meso !== program.meso) continue
+    const day = program.days[session.dayIndex]
+    if (!day || day.exercises.length !== session.results.length) continue
+    const touched = session.results.some(r => r.sets.some(s => s.status !== 'pending'))
+    if (touched) return { weekIndex: session.weekIndex, dayIndex: session.dayIndex }
+  }
+  return null
+}
+
 function freshSession(program: Program, weekIndex: number, dayIndex: number): WorkoutSession {
   const day = program.days[dayIndex]!
   return {
@@ -119,18 +137,7 @@ export const useSessionStore = create<SessionState>()(
         })
       },
 
-      findResumable: program => {
-        const { sessions } = get()
-        for (const session of Object.values(sessions)) {
-          if (session.meso !== program.meso) continue
-          const day = program.days[session.dayIndex]
-          if (!day || day.exercises.length !== session.results.length) continue
-          // vähintään yksi kirjattu setti
-          const touched = session.results.some(r => r.sets.some(s => s.status !== 'pending'))
-          if (touched) return { weekIndex: session.weekIndex, dayIndex: session.dayIndex }
-        }
-        return null
-      },
+      findResumable: program => findResumableSession(get().sessions, program),
     }),
     {
       name: 'saliohjelma:session:v2',

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { Program } from '../../domain/types'
 import type { AsyncData } from '../../lib/async'
 import type { WorkoutHistoryData } from '../../api/normalizeHistory'
-import { useSessionStore } from '../../state/sessionStore'
+import { useSessionStore, findResumableSession } from '../../state/sessionStore'
 
 interface Props {
   program: Program
@@ -15,7 +15,9 @@ interface Props {
 export default function StartScreen({ program, history, onStart, onStartFresh, onViewResults }: Props) {
   const [selectedWeek, setSelectedWeek] = useState(-1)
   const [selectedDay, setSelectedDay] = useState(-1)
-  const resumable = useSessionStore(s => s.findResumable(program))
+  // EI s.findResumable selektorissa — palauttaisi uuden objektin → render-silmukka (#185).
+  const sessions = useSessionStore(s => s.sessions)
+  const resumable = useMemo(() => findResumableSession(sessions, program), [sessions, program])
 
   const hist = history.status === 'success' ? history.data : null
   const ready = selectedWeek >= 0 && selectedDay >= 0
