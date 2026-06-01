@@ -50,7 +50,10 @@
       "Bash(/usr/local/bin/node -e ' *)",
       "Bash(/usr/local/bin/node --experimental-vm-modules -e ' *)",
       "Bash(cp /Users/villevm/Documents/program-m4-26.json /Users/villevm/saliohjelma/public/program.json && echo \"OK\")",
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "Bash(git checkout *)",
+      "Bash(node -e \"const p=require\\('./package.json'\\); console.log\\(JSON.stringify\\({...p.dependencies,...p.devDependencies},null,2\\)\\)\")",
+      "Bash(node -e \"const p=require\\('./package.json'\\); console.log\\('@types/react', p.devDependencies['@types/react']\\); console.log\\('typescript', p.devDependencies.typescript\\); console.log\\('zod', p.dependencies.zod\\)\")"
     ]
   }
 }
