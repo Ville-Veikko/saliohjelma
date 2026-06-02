@@ -67,7 +67,6 @@ export default function ExerciseCard({
           return (
             <SetRow
               key={i}
-              label={`S${i + 1}`}
               loadEditable={editable}
               baseKg={base}
               loadLabel={label}

@@ -6,7 +6,6 @@ import { isDone, isSkipped, entryReps, entryKg } from '../../domain/results'
 const KG_STEP = 2.5
 
 interface Props {
-  label: string // "S1" | "BO"
   isBo?: boolean
   loadEditable: boolean
   baseKg: number // ohjelman kg-pohja (ilman kehonpainoa)
@@ -20,7 +19,7 @@ interface Props {
 }
 
 export default function SetRow({
-  label, isBo = false, loadEditable, baseKg, loadLabel, target, entry,
+  isBo = false, loadEditable, baseKg, loadLabel, target, entry,
   onDone, onUndo, onSkip, onTimerStart,
 }: Props) {
   const repsRef = useRef(target)
@@ -89,8 +88,6 @@ export default function SetRow({
   return (
     <div className="set-row-wrap">
       <div className={rowClass}>
-        <div className={`set-num${isBo ? ' bo-num' : ''}`}>{label}</div>
-
         <button className={kgClass} onClick={toggleKg} type="button">
           {displayKgLabel}
           {loadEditable && !done && !skipped && (
