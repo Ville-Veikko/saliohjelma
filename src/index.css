@@ -894,3 +894,19 @@ details.hist-card > summary { cursor: pointer; }
 .start-grid.four .start-btn-main { font-size: 15px; }
 details.hist-card > summary { text-transform: none; letter-spacing: 0; font-size: 15px; color: #d4d4d4; margin: 0; padding: 4px 0; }
 .ep-lift-btn { padding-left: 12px !important; padding-right: 12px !important; white-space: nowrap; }
+
+/* Settirivi: paino ja ohitus allekkain, jotta kaikki mahtuu kapeallekin näytölle */
+.set-row { grid-template-columns: 78px minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; }
+.set-left { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; min-height: 58px; }
+.set-kg-label { min-width: 0; min-height: 24px; }
+.skip-pill { font-size: 12px; min-height: 28px; padding: 4px 10px; }
+.stepper { gap: 8px; }
+.step-btn { flex: 0 0 auto; }
+.step-number { min-width: 36px; }
+.circle-btn { width: 40px; height: 40px; }
+.info-box { padding: 8px 4px; }
+@media (max-width: 345px) {
+  .exercise-wrap { padding-left: 10px; padding-right: 10px; }
+  .exercise-card { padding: 12px 10px; }
+  .set-row { padding: 10px 8px; gap: 4px; grid-template-columns: 74px minmax(0, 1fr) auto; }
+}
