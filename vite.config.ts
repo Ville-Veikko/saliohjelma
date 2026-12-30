@@ -34,22 +34,10 @@ export default defineConfig({
         navigateFallback: `${BASE}index.html`,
         runtimeCaching: [
           {
-            // Staattinen ohjelma + historia: heti cachesta, päivittyy taustalla
-            urlPattern: ({ url }) => /\/(program|history|workout-history)\.json$/.test(url.pathname),
+            // Vanhojen mesojen historia: heti cachesta, päivittyy taustalla
+            urlPattern: ({ url }) => /\/(history|workout-history)\.json$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'saliohjelma-data' },
-          },
-          {
-            // Apps Script GET-haut (?meso=, ?action=): tuore kun verkkoa on,
-            // muuten viimeksi haettu. Tallennus (?data=) on POST-tyylinen window.open
-            // eikä mene tämän läpi; Workbox cachettaa vain GET.
-            urlPattern: ({ url }) => url.hostname === 'script.google.com',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'saliohjelma-sheets',
-              networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
           },
         ],
       },

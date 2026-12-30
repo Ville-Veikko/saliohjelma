@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useSettingsStore } from '../../state/settingsStore'
+import { useLogStore } from '../../state/logStore'
+import { SyncText } from '../summary/SummaryScreen'
 
 const TIMER_MIN = 30
 const TIMER_MAX = 300
@@ -11,6 +13,9 @@ function formatDuration(s: number) {
 
 export default function SettingsScreen() {
   const { bodyweight, timerDuration, setBodyweight, setTimerDuration } = useSettingsStore()
+  const connected = useLogStore(s => s.connection != null)
+  const busy = useLogStore(s => s.busy)
+  const sync = useLogStore(s => s.sync)
   const [input, setInput] = useState(bodyweight != null ? String(bodyweight) : '')
   const [savedMsg, setSavedMsg] = useState(false)
 
@@ -59,6 +64,14 @@ export default function SettingsScreen() {
         </div>
       </div>
       <div className="settings-info">Lepotauko settien välillä. Muutos astuu voimaan seuraavasta treenistä.</div>
+
+      <div className="settings-field" style={{ marginTop: 32 }}>
+        <div className="settings-label">Sheets-arkisto</div>
+        <div className="settings-info"><SyncText /></div>
+        {connected
+          ? <button className="settings-save" onClick={() => void sync()} disabled={busy}>Lähetä nyt</button>
+          : <div className="settings-info">Yhdistä avaamalla tällä puhelimella yhteyslinkki, jonka saat Sheetsin valikosta Saliohjelma.</div>}
+      </div>
     </div>
   )
 }

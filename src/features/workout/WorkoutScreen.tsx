@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import MiniHeader from '../../components/MiniHeader'
 import ExerciseCard from './ExerciseCard'
 import type { Program, WorkoutHistory, WorkoutSession } from '../../domain/types'
-import { setsForWeek } from '../../domain/selectors'
 import { isHandled } from '../../domain/results'
 import { useSessionStore } from '../../state/sessionStore'
 import type { TimerApi } from '../../hooks/useTimer'
@@ -10,30 +9,31 @@ import type { TimerApi } from '../../hooks/useTimer'
 interface Props {
   program: Program
   session: WorkoutSession
-  history: WorkoutHistory | null
+  history: WorkoutHistory
   timer: TimerApi
   onBack: () => void
   onSummary: () => void
+  onEdit: () => void
 }
 
 function setProgress(program: Program, session: WorkoutSession) {
-  const day = program.days[session.dayIndex]!
+  const day = program.days.find(d => d.id === session.dayId)!
   let total = 0
   let done = 0
   for (const ex of day.exercises) {
-    const n = setsForWeek(program, session.weekIndex, ex)
-    total += n
     const r = session.results.find(rr => rr.exerciseId === ex.id)
-    if (r) done += r.sets.slice(0, n).filter(isHandled).length
+    total += r?.sets.length ?? 0
+    done += r?.sets.filter(isHandled).length ?? 0
   }
   return { total, done }
 }
 
-export default function WorkoutScreen({ program, session, history, timer, onBack, onSummary }: Props) {
+export default function WorkoutScreen({ program, session, history, timer, onBack, onSummary, onEdit }: Props) {
   const recordSet = useSessionStore(s => s.recordSet)
+  const setKg = useSessionStore(s => s.setKg)
   const setActiveExercise = useSessionStore(s => s.setActiveExercise)
 
-  const day = program.days[session.dayIndex]!
+  const day = program.days.find(d => d.id === session.dayId)!
   const groups = day.groups
   const exById = (id: string) => day.exercises.find(e => e.id === id)!
 
@@ -100,7 +100,7 @@ export default function WorkoutScreen({ program, session, history, timer, onBack
 
   return (
     <>
-      <MiniHeader program={program} weekIndex={session.weekIndex} dayIndex={session.dayIndex} onBack={onBack} />
+      <MiniHeader program={program} weekIndex={session.weekIndex} dayIndex={day.index} onBack={onBack} onEdit={onEdit} />
 
       <div className="progress-wrap">
         <div className="progress-label">
@@ -143,10 +143,11 @@ export default function WorkoutScreen({ program, session, history, timer, onBack
               program={program}
               exercise={ex}
               weekIndex={session.weekIndex}
-              dayIndex={session.dayIndex}
+              dayId={session.dayId}
               result={result}
               history={history}
               onRecordSet={(setIndex, entry) => recordSet(id, setIndex, entry)}
+              onKg={kg => setKg(id, kg)}
               onTimerStart={timer.start}
             />
           )

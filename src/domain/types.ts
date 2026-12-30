@@ -1,5 +1,5 @@
 /**
- * Kanoninen domain-malli. Johdetaan suoraan program.json:sta normalizeProgram:lla.
+ * Kanoninen domain-malli. Johdetaan suunnitelmasta (plan.ts, toProgram).
  * Komponentit näkevät VAIN nämä tyypit — ei raakaa JSONia, ei adapteria.
  */
 
@@ -16,14 +16,15 @@ export type LoadKind =
   | { kind: 'bodyweight_plus'; addKg: number }   // lisäpaino kehon päälle, esim. Leuat +7.5
 
 export interface Exercise {
-  id: ExerciseId
+  id: ExerciseId                   // paikka ohjelmassa
+  ex: string                       // liikepankin id, pysyvä mesosta toiseen
   name: string
   role: ExerciseRole
   load: LoadKind
+  step: number                     // painon askel, kg
   repsMin: number
   repsMax: number
-  baseSets: number                 // liikkeen oma setteja (fallback kun viikolla ei sets-arvoa)
-  supersetPartner: ExerciseId | null
+  baseSets: number
 }
 
 /** 1 tai 2 liikettä; esilaskettu normalisoinnissa. */
@@ -41,12 +42,10 @@ export interface Day {
 export interface WeekPlan {
   index: number                    // 0-pohjainen
   rir: number
-  sets: number | null              // setteja_per_viikko[i]; null → käytä exercise.baseSets
 }
 
 export interface Program {
   meso: string                     // kanoninen "Meso 4/26" (Sheets-yhteensopiva)
-  mesoCode: string                 // "M4/26" (graafien label)
   weekCount: number
   weeks: WeekPlan[]
   days: Day[]
@@ -62,26 +61,21 @@ export type SetEntry =
 export interface ExerciseResult {
   exerciseId: ExerciseId           // id, EI indeksi — kestää ohjelmamuutokset
   sets: SetEntry[]
-  backoff: SetEntry | null
+  kg: number | null                // treenissä vaihdettu työpaino, null = ohjelman mukaan
 }
 
 export interface WorkoutSession {
   meso: string
   weekIndex: number
-  dayIndex: number
+  dayId: string
   activeExerciseId: ExerciseId
   results: ExerciseResult[]
   startedAt: string                // ISO
 }
 
-// ── Historia-portti (progression riippuu vain tästä, ei api-kerroksesta) ──
-
-/**
- * Normalisoitu Sheets-historia. api/normalizeHistory toteuttaa tämän.
- * Avain (week,day,exerciseName) → toteutuneet toistot. Nimi (ei id) koska
- * eri mesoissa id vaihtuu mutta nimi on pysyvä.
- */
+/** Toteutuneet tulokset saman meson sisällä. Liike tunnistetaan liikepankin id:llä. */
 export interface WorkoutHistory {
-  getSetReps(weekIndex: number, dayIndex: number, exerciseName: string, setIndex: number): number | null
-  getBoReps(weekIndex: number, dayIndex: number, exerciseName: string): number | null
+  getSetReps(weekIndex: number, dayId: string, ex: string, setIndex: number): number | null
+  getKg(weekIndex: number, dayId: string, ex: string): number | null
+  hasDay(weekIndex: number, dayId: string): boolean
 }

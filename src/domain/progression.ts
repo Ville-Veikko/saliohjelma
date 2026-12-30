@@ -1,50 +1,31 @@
 /**
- * RIR-progressio. Säilytetty logiikka, mutta lukee WorkoutHistory-portista
- * (Sheets-historia), EI localStoragesta — joka tyhjenee tallennuksen jälkeen.
- *
- *   V1 = kalibrointi → baseline
- *   V2+ = edellisen viikon saman setin toteutunut +1, tai edellinen tavoite +1
+ * Tavoitteet: 1. viikolla toistoalueen yläraja, sen jälkeen edellisen viikon
+ * toteutunut +1. Alue siirtyy viikoittain yhden toiston, ja tavoite pysyy sen sisällä.
  */
-import type { WorkoutHistory } from './types'
+import type { Exercise, WorkoutHistory } from './types'
+import { baseKg } from './selectors'
 
-export interface ProgressionArgs {
-  history: WorkoutHistory | null
-  exerciseName: string
-  weekIndex: number
-  dayIndex: number
+export function repRange(ex: Exercise, weekIndex: number): { min: number; max: number } {
+  return { min: ex.repsMin + weekIndex, max: ex.repsMax + weekIndex }
 }
 
-/** Per-setti toistotavoite. */
-export function getSetTarget(
-  args: ProgressionArgs & { setIndex: number; baseline: number },
-): number {
-  const { history, exerciseName, weekIndex, dayIndex, setIndex, baseline } = args
-  if (weekIndex === 0) return baseline
-  let target = baseline
-  for (let w = 0; w < weekIndex; w++) {
-    const actual = history?.getSetReps(w, dayIndex, exerciseName, setIndex) ?? null
-    target = actual != null ? actual + 1 : target + 1
+export function getSetTarget(history: WorkoutHistory, ex: Exercise, weekIndex: number, dayId: string, setIndex: number, kg: number): number {
+  const { min, max } = repRange(ex, weekIndex)
+  if (weekIndex === 0) return max
+  const w = weekIndex - 1
+  const prev = history.getSetReps(w, dayId, ex.ex, setIndex)
+  if (prev == null) return max
+  // Painon noustua edellisviikon toistot eivät ole vertailukelpoisia
+  const prevKg = history.getKg(w, dayId, ex.ex)
+  if (prevKg != null && kg > prevKg) return min
+  return Math.max(1, Math.min(max, prev + 1))
+}
+
+/** Työpaino: viimeksi samassa mesossa ja päivässä käytetty, muuten suunniteltu. */
+export function workingKg(history: WorkoutHistory, ex: Exercise, weekIndex: number, dayId: string): number {
+  for (let w = weekIndex - 1; w >= 0; w--) {
+    const kg = history.getKg(w, dayId, ex.ex)
+    if (kg != null) return kg
   }
-  return target
-}
-
-/** Back-off toistotavoite (sama logiikka). */
-export function getBoTarget(args: ProgressionArgs & { baseline: number }): number {
-  const { history, exerciseName, weekIndex, dayIndex, baseline } = args
-  if (weekIndex === 0) return baseline
-  let target = baseline
-  for (let w = 0; w < weekIndex; w++) {
-    const actual = history?.getBoReps(w, dayIndex, exerciseName) ?? null
-    target = actual != null ? actual + 1 : target + 1
-  }
-  return target
-}
-
-/** Yleistavoiteen range info-boxiin: siirtyy +weekIndex per viikko. */
-export function getDisplayRange(
-  baselineMin: number,
-  baselineMax: number,
-  weekIndex: number,
-): { min: number; max: number } {
-  return { min: baselineMin + weekIndex, max: baselineMax + weekIndex }
+  return baseKg(ex.load)
 }

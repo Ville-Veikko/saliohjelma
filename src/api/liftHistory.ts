@@ -6,12 +6,11 @@
  * Lähteet:
  *   1. workout-history.json — vanhat mesot, paras epley/viikko lasketaan
  *   2. history.json        — vanhat PR-rivit (epley valmiina)
- *   3. Sheets-epley        — AS:n laskema epley_max (KORJAA bugin: luettiin
- *                            ennen olematonta .epley-polkua)
+ *   3. treeniloki          — Meso 3/26 alkaen
  */
 import { epley } from '../domain/epley'
-import type { Program } from '../domain/types'
-import type { EpleyResponseT } from './sheetsContract'
+import { lookup } from '../domain/catalog'
+import type { LogEntry } from '../domain/log'
 
 export interface LiftPoint {
   meso: string
@@ -68,26 +67,16 @@ export interface HistoryJson {
 export interface LiftHistorySources {
   workoutHistory?: WorkoutHistoryJson | null
   historyJson?: HistoryJson | null
-  sheetsEpley?: EpleyResponseT | null
+  log?: LogEntry[]
 }
 
-/** Liikkeet joille epley lasketaan kehonpaino mukaan (bodyweight / +lisäpaino). */
-function bodyweightLiftNames(program: Program): Set<string> {
-  const set = new Set<string>()
-  for (const day of program.days) {
-    for (const ex of day.exercises) {
-      if (ex.load.kind !== 'external') set.add(ex.name.toLowerCase())
-    }
-  }
-  return set
-}
+/** Vanhoissa tiedostoissa leukojen kg on pelkkä lisäpaino. */
+const BW_LIFTS = new Set(['leuat'])
 
 export function buildLiftHistory(
-  program: Program,
   bodyweight: number | null,
   sources: LiftHistorySources,
 ): Map<string, LiftSeries> {
-  const bwLifts = bodyweightLiftNames(program)
   const bw = bodyweight ?? 0
   // lowerName → (meso → (weekLabel → LiftPoint)) säilyttäen lisäysjärjestys
   const series = new Map<string, { name: string; mesos: Map<string, Map<string, LiftPoint>> }>()
@@ -120,7 +109,7 @@ export function buildLiftHistory(
     for (const [meso, mesoData] of Object.entries(sources.workoutHistory)) {
       for (const [liftLower, liftVal] of Object.entries(mesoData)) {
         if (liftLower === 'viikot' || typeof liftVal !== 'object' || liftVal == null) continue
-        const addBw = bwLifts.has(liftLower) ? bw : 0
+        const addBw = BW_LIFTS.has(liftLower) ? bw : 0
         for (const [weekLabel, weekData] of Object.entries(liftVal)) {
           const kg = weekData.raskas_kg
           if (kg == null) continue
@@ -155,15 +144,13 @@ export function buildLiftHistory(
     }
   }
 
-  // 3. Sheets-epley (KORJAUS: liikkeet[] → Map, ei .epley-polkua)
-  if (sources.sheetsEpley) {
-    for (const lift of sources.sheetsEpley.liikkeet) {
-      const lower = lift.nimi.toLowerCase()
-      for (const p of lift.data) {
-        if (p.epley_max == null) continue
-        const week = typeof p.viikko === 'number' ? `V${p.viikko}` : String(p.viikko || '')
-        put(lower, lift.nimi, p.meso, week, p.epley_max, `${p.kg ?? '?'} kg`)
-      }
+  // 3. Treeniloki: pääliikkeet, leuoissa kehonpaino mukana
+  for (const e of sources.log ?? []) {
+    for (const s of e.sets) {
+      const c = lookup(s.ex)
+      if (!c.main) continue
+      const val = epley(s.kg + (c.load === 'plus' ? bw : 0), s.reps)
+      if (val) put(c.name.toLowerCase(), c.name, e.meso, `V${e.week}`, val, `${s.kg} kg × ${s.reps}`)
     }
   }
 
@@ -173,7 +160,7 @@ export function buildLiftHistory(
     const points: LiftPoint[] = []
     for (const wk of s.mesos.values()) for (const pt of wk.values()) points.push(pt)
     points.sort((a, b) => a.sortKey - b.sortKey)
-    out.set(lower, { name: s.name, points })
+    out.set(lower, { name: s.name.charAt(0).toUpperCase() + s.name.slice(1), points })
   }
   return out
 }

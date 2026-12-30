@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, ensureChartRegistered, gaussianSmooth } from '../../lib/chart'
-import type { Program } from '../../domain/types'
-import { mainLifts } from '../../domain/selectors'
-import type { AsyncData } from '../../lib/async'
-import type { BodyPoint } from '../../api/sheets'
-import type { EpleyResponseT } from '../../api/sheetsContract'
+import type { BodyPointT as BodyPoint } from '../../api/archive'
+import { useLogStore } from '../../state/logStore'
 import {
   buildLiftHistory,
   type HistoryJson,
@@ -15,15 +12,8 @@ import {
 const LINE = '#a855f7'
 const LINE_DIM = '#7c3aed44'
 const MESO_COLORS = ['#60a5fa', '#34d399', '#fbbf24', '#f87171', '#38bdf8', '#a78bfa', '#4ade80', '#fb923c', '#e879f9', '#2dd4bf', '#facc15', '#f472b6', '#818cf8', '#a855f7']
-const YEAR_COLORS: Record<string, string> = { '2024': '#1d9e75', '2025': '#3266ad', '2026': '#d4537e' }
+const YEAR_COLORS: Record<string, string> = { '2024': '#1d9e75', '2025': '#3266ad', '2026': '#d4537e', '2027': '#fbbf24' }
 const FI_MONTHS = ['tammikuu', 'helmikuu', 'maaliskuu', 'huhtikuu', 'toukokuu', 'kesäkuu', 'heinäkuu', 'elokuu', 'syyskuu', 'lokakuu', 'marraskuu', 'joulukuu']
-
-interface Props {
-  program: Program
-  bodyweight: number | null
-  epley: AsyncData<EpleyResponseT>
-  body: AsyncData<BodyPoint[]>
-}
 
 function useStaticHistory() {
   const [workoutHistory, setWO] = useState<WorkoutHistoryJson | null>(null)
@@ -142,14 +132,19 @@ function BodyChart({ data, field, unit }: { data: BodyPoint[]; field: 'paino' | 
   )
 }
 
-export default function ProgressScreen({ program, bodyweight, epley, body }: Props) {
+export default function ProgressScreen({ bodyweight }: { bodyweight: number | null }) {
   const [tab, setTab] = useState<'taulukko' | 'graafi' | 'keho'>('taulukko')
-  const lifts = mainLifts(program)
-  const [selectedLift, setSelectedLift] = useState(lifts[0] ?? 'Penkki')
+  const entries = useLogStore(s => s.entries)
+  const body = useLogStore(s => s.body)
+  const connected = useLogStore(s => s.connection != null)
   const { workoutHistory, historyJson } = useStaticHistory()
-
-  const sheetsEpley = epley.status === 'success' ? epley.data : null
-  const liftMap = buildLiftHistory(program, bodyweight, { workoutHistory, historyJson, sheetsEpley })
+  const liftMap = useMemo(
+    () => buildLiftHistory(bodyweight, { workoutHistory, historyJson, log: entries }),
+    [bodyweight, workoutHistory, historyJson, entries],
+  )
+  const lifts = [...liftMap.values()].map(s => s.name)
+  const [picked, setSelectedLift] = useState<string | null>(null)
+  const selectedLift = picked ?? lifts[0] ?? ''
   const series = liftMap.get(selectedLift.toLowerCase())
 
   return (
@@ -200,14 +195,13 @@ export default function ProgressScreen({ program, bodyweight, epley, body }: Pro
       )}
 
       {tab === 'keho' && (
-        body.status === 'loading' ? <div className="hist-empty">Ladataan kehon dataa…</div>
-        : body.status === 'error' ? <div className="hist-empty">Datan lataus epäonnistui</div>
+        !body.length ? <div className="hist-empty">{connected ? 'Mittauksia ei löytynyt Vuosikello-välilehdeltä.' : 'Mittaukset näkyvät, kun Sheets-arkisto on yhdistetty.'}</div>
         : (
           <>
             {([['paino', 'Paino', 'kg'], ['rasva', 'Rasvaprosentti', '%'], ['lihas', 'Lihasmassa', 'kg']] as const).map(([field, label, unit]) => (
               <div key={field}>
                 <div className="section-label">{label} ({unit})</div>
-                <BodyChart data={body.status === 'success' ? body.data : []} field={field} unit={unit} />
+                <BodyChart data={body.filter(b => b[field] != null)} field={field} unit={unit} />
               </div>
             ))}
           </>

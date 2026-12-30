@@ -34,11 +34,6 @@ export function isHandled(e: SetEntry): boolean {
   return e.status !== 'pending'
 }
 
-/** Luo tyhjä tulosrakenne. */
-export function emptyResult(exerciseId: string, setCount: number, hasBackoff: boolean): ExerciseResult {
-  return {
-    exerciseId,
-    sets: Array.from({ length: setCount }, () => PENDING),
-    backoff: hasBackoff ? PENDING : null,
-  }
+export function emptyResult(exerciseId: string, setCount: number): ExerciseResult {
+  return { exerciseId, sets: Array.from({ length: setCount }, () => PENDING), kg: null }
 }

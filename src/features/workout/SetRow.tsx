@@ -1,16 +1,19 @@
 import { useRef, useState, useEffect } from 'react'
+import { fmtKg } from '../../domain/selectors'
 import Stepper from './Stepper'
 import type { SetEntry } from '../../domain/types'
 import { isDone, isSkipped, entryReps, entryKg } from '../../domain/results'
 
-const KG_STEP = 2.5
-
 interface Props {
-  isBo?: boolean
   loadEditable: boolean
-  baseKg: number // ohjelman kg-pohja (ilman kehonpainoa)
-  loadLabel: string // "80 kg" | "+7.5 kg" | "bw"
+  kg: number // liikkeen työpaino (ilman kehonpainoa)
+  planKg: number
+  step: number
+  label: (kg: number) => string
   target: number
+  rMin: number
+  rMax: number
+  onKg: (kg: number) => void
   entry: SetEntry
   onDone: (reps: number, kg: number) => void
   onUndo: () => void
@@ -19,23 +22,17 @@ interface Props {
 }
 
 export default function SetRow({
-  isBo = false, loadEditable, baseKg, loadLabel, target, entry,
+  loadEditable, kg, planKg, step, label, target, rMin, rMax, entry, onKg,
   onDone, onUndo, onSkip, onTimerStart,
 }: Props) {
   const repsRef = useRef(target)
-  const [customKg, setCustomKg] = useState<number | null>(null)
   const [kgEditOpen, setKgEditOpen] = useState(false)
 
-  // Resetoi kg-muokkaus kun pohjapaino vaihtuu (navigointi liikkeiden välillä)
-  useEffect(() => {
-    setCustomKg(null)
-    setKgEditOpen(false)
-  }, [baseKg])
+  useEffect(() => { repsRef.current = target }, [target])
 
   const done = isDone(entry)
   const skipped = isSkipped(entry)
-  const effectiveKg = customKg ?? baseKg
-  const isCustomized = customKg !== null && customKg !== baseKg
+  const isCustomized = kg !== planKg
 
   function handleStepperChange(v: number) {
     repsRef.current = v
@@ -48,7 +45,7 @@ export default function SetRow({
       return
     }
     setKgEditOpen(false)
-    onDone(repsRef.current, effectiveKg)
+    onDone(repsRef.current, kg)
     onTimerStart()
   }
 
@@ -59,20 +56,18 @@ export default function SetRow({
   }
 
   function adjustKg(delta: number) {
-    setCustomKg(prev => Math.max(0, (prev ?? baseKg) + delta))
+    onKg(Math.max(0, kg + delta))
   }
 
   const savedKg = entryKg(entry)
   const savedReps = entryReps(entry)
 
-  const displayKgLabel = done
-    ? savedKg != null ? `${savedKg} kg` : loadLabel
-    : loadEditable && (isCustomized || kgEditOpen) ? `${effectiveKg} kg` : loadLabel
+  const displayKgLabel = label(done && savedKg != null ? savedKg : kg)
 
   let kgClass = 'set-kg-label'
   if (done) {
     kgClass += ' active-kg'
-    if (savedKg != null && savedKg !== baseKg) kgClass += ' kg-custom'
+    if (savedKg != null && savedKg !== planKg) kgClass += ' kg-custom'
   } else if (!skipped) {
     if (loadEditable) kgClass += ' kg-editable'
     if (isCustomized) kgClass += ' kg-custom'
@@ -83,7 +78,7 @@ export default function SetRow({
   if (done) circleClass += ' done'
   else if (skipped) circleClass += ' skipped'
 
-  const rowClass = `set-row${isBo ? ' is-bo' : ''}${done ? ' is-done' : ''}${skipped ? ' is-skipped' : ''}${kgEditOpen ? ' has-kg-edit' : ''}`
+  const rowClass = `set-row${done ? ' is-done' : ''}${skipped ? ' is-skipped' : ''}${kgEditOpen ? ' has-kg-edit' : ''}`
 
   return (
     <div className="set-row-wrap">
@@ -100,8 +95,8 @@ export default function SetRow({
         ) : (
           <Stepper
             initValue={done && savedReps != null ? savedReps : target}
-            rMin={target}
-            rMax={target}
+            rMin={rMin}
+            rMax={rMax}
             locked={done}
             onChange={handleStepperChange}
           />
@@ -128,9 +123,9 @@ export default function SetRow({
 
       {kgEditOpen && (
         <div className="kg-edit-row">
-          <button className="kg-edit-btn" onClick={() => adjustKg(-KG_STEP)} type="button">−</button>
-          <span className="kg-edit-val">{effectiveKg} kg</span>
-          <button className="kg-edit-btn" onClick={() => adjustKg(KG_STEP)} type="button">+</button>
+          <button className="kg-edit-btn" onClick={() => adjustKg(-step)} type="button" aria-label="Vähennä painoa">−</button>
+          <span className="kg-edit-val">{fmtKg(kg)} kg</span>
+          <button className="kg-edit-btn" onClick={() => adjustKg(step)} type="button" aria-label="Lisää painoa">+</button>
         </div>
       )}
     </div>

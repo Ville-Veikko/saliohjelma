@@ -20,7 +20,7 @@ export default function Stepper({ initValue, rMin, rMax, locked, onChange }: Pro
   function change(delta: number) {
     if (locked) return
     setValue(prev => {
-      const next = Math.max(1, Math.min(30, prev + delta))
+      const next = Math.max(1, Math.min(100, prev + delta))
       onChange(next)
       return next
     })

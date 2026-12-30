@@ -5,9 +5,10 @@ interface Props {
   weekIndex: number
   dayIndex: number
   onBack: () => void
+  onEdit: () => void
 }
 
-export default function MiniHeader({ program, weekIndex, dayIndex, onBack }: Props) {
+export default function MiniHeader({ program, weekIndex, dayIndex, onBack, onEdit }: Props) {
   const week = program.weeks[weekIndex]!
   return (
     <div className="mini-header">
@@ -18,7 +19,10 @@ export default function MiniHeader({ program, weekIndex, dayIndex, onBack }: Pro
         <div className="mini-title">Viikko {weekIndex + 1} · Päivä {dayIndex + 1}</div>
       </div>
       <img src={`${import.meta.env.BASE_URL}icon-192-v2.png`} alt="" className="mini-header-icon" />
-      <div className="mini-rir">RIR {week.rir} · {week.sets ?? '–'} settiä</div>
+      <div className="mini-right">
+        <span className="mini-rir">RIR {week.rir}</span>
+        <button className="mini-edit" onClick={onEdit}>Muokkaa</button>
+      </div>
     </div>
   )
 }
