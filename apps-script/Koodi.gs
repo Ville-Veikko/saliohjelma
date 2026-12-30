@@ -8,6 +8,7 @@
  */
 var LOKI = 'Treeniloki';
 var OHJELMAT = 'Ohjelma-arkisto';
+var LINKKI = 'Yhteyslinkki';
 var OTSIKOT = ['Tunniste', 'Päivämäärä', 'Meso', 'Viikko', 'Päivä', 'Liike', 'Liikkeen tunniste', 'Setti', 'Kg', 'Toistot'];
 var SOVELLUS = 'https://ville-veikko.github.io/saliohjelma/';
 
@@ -25,20 +26,25 @@ function avain_() {
   return a;
 }
 
+/**
+ * Kirjoittaa yhteyslinkin omalle välilehdelleen, josta sen voi avata puhelimella
+ * Sheets-sovelluksessa. Välilehden voi poistaa, kun yhteys toimii.
+ */
 function naytaLinkki() {
   var ui = SpreadsheetApp.getUi();
-  var url = ScriptApp.getService().getUrl();
-  if (!url || !/\/exec$/.test(url)) {
-    var v = ui.prompt('Liitä verkkosovelluksen osoite', 'Osoite päättyy /exec', ui.ButtonSet.OK_CANCEL);
-    if (v.getSelectedButton() !== ui.Button.OK) return;
-    url = v.getResponseText().trim();
+  var v = ui.prompt('Liitä verkkosovelluksen osoite', 'Uuden käyttöönoton osoite, joka päättyy /exec', ui.ButtonSet.OK_CANCEL);
+  if (v.getSelectedButton() !== ui.Button.OK) return;
+  var url = v.getResponseText().trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    ui.alert('Osoite ei kelpaa. Sen pitää alkaa https://script.google.com ja päättyä /exec');
+    return;
   }
   var koodi = Utilities.base64EncodeWebSafe(JSON.stringify({ url: url, key: avain_() })).replace(/=+$/, '');
-  var linkki = SOVELLUS + '#yhteys=' + koodi;
-  var html = HtmlService.createHtmlOutput(
-    '<p style="font:15px sans-serif">Avaa tämä linkki puhelimella. Älä jaa sitä muille.</p>' +
-    '<textarea readonly onclick="this.select()" style="width:100%;height:150px">' + linkki + '</textarea>').setHeight(240);
-  ui.showModalDialog(html, 'Yhteyslinkki');
+  var s = taulukko_().getSheetByName(LINKKI) || taulukko_().insertSheet(LINKKI, 0);
+  s.getRange(1, 1).setValue('Avaa alla oleva linkki puhelimella. Älä jaa sitä muille. Poista tämä välilehti, kun yhteys toimii.');
+  s.getRange(3, 1).setValue(SOVELLUS + '#yhteys=' + koodi);
+  s.setColumnWidth(1, 700);
+  taulukko_().setActiveSheet(s);
 }
 
 function doPost(e) {
